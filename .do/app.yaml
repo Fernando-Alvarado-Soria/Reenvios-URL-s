@@ -1,37 +1,49 @@
-databases:
-- engine: PG
-  name: db
-  num_nodes: 1
-  size: db-s-dev-database
-
 name: reenvios-urls
-
 region: sfo
 
 services:
-- build_command: |
-    pip install -r requirements.txt
-    python manage.py collectstatic --noinput
-    python manage.py migrate --noinput
-  environment_slug: python
-  envs:
-  - key: DJANGO_SECRET_KEY
-    scope: RUN_AND_BUILD_TIME
-    type: SECRET
-    value: ${db.DJANGO_SECRET_KEY}
-  - key: DJANGO_ALLOWED_HOSTS
-    scope: RUN_AND_BUILD_TIME
-    value: ${APP_DOMAIN}
-  - key: DATABASE_URL
-    scope: RUN_AND_BUILD_TIME
-    value: ${db.DATABASE_URL}
-  github:
-    branch: main
-    deploy_on_push: true
-    repo: Fernando-Alvarado-Soria/Reenvios-URL-s
-  http_port: 8080
-  instance_count: 1
-  instance_size_slug: apps-s-1vcpu-512mb-10gb
-  name: reenvios-urls-service
-  run_command: gunicorn redirect_project.wsgi --bind 0.0.0.0:8080 --log-file -
-  source_dir: /
+  - name: web
+    github:
+      repo: Fernando-Alvarado-Soria/Reenvios-URL-s
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    environment_slug: python
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-512mb-10gb
+    http_port: 8080
+
+    build_command: |
+      pip install -r requirements.txt
+      python manage.py collectstatic --noinput
+
+    run_command: |
+      python manage.py migrate --noinput && gunicorn redirect_project.wsgi --bind 0.0.0.0:8080 --log-file -
+
+    envs:
+      - key: DEBUG
+        value: "False"
+        scope: RUN_TIME
+
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "${APP_DOMAIN}"
+        scope: RUN_TIME
+
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://${APP_DOMAIN}"
+        scope: RUN_TIME
+
+      - key: DATABASE_URL
+        value: "${db.DATABASE_URL}"
+        scope: RUN_TIME
+
+      - key: DJANGO_SECRET_KEY
+        value: "AQUI_VA_TU_SECRET_KEY_REAL"
+        scope: RUN_TIME
+        type: SECRET
+
+databases:
+  - name: db
+    engine: PG
+    num_nodes: 1
+    size: db-s-dev-database
