@@ -11,6 +11,7 @@ env/
 db.sqlite3
 staticfiles/
 *.log
+.env
 
 # IDE
 .vscode/
